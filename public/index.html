@@ -173,14 +173,17 @@
             <span class="fixtures-split__label">Last played</span>
           </button>
         </div>
-        <p v-if="canShowLastPlayed && lastPlayedOpen && lastPlayedLoading" class="fixtures-loading">
+        <p v-if="canShowLastPlayed && lastPlayedOpen && lastPlayedLoading && !lastPlayedReport" class="fixtures-loading">
           Loading last played…
         </p>
-        <p v-else-if="canShowLastPlayed && lastPlayedOpen && lastPlayedError" class="charts-error">
+        <p v-else-if="canShowLastPlayed && lastPlayedOpen && lastPlayedError && !lastPlayedReport" class="charts-error">
           {{ lastPlayedError }}
         </p>
+        <p v-if="canShowLastPlayed && lastPlayedOpen && lastPlayedStaleNote" class="fixtures-stale" role="status">
+          {{ lastPlayedStaleNote }}
+        </p>
         <match-report
-          v-else-if="canShowLastPlayed && lastPlayedOpen && lastPlayedReport"
+          v-if="canShowLastPlayed && lastPlayedOpen && lastPlayedReport"
           :key="lastPlayedReport.matchId"
           :report="lastPlayedReport"
         ></match-report>

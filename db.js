@@ -81,6 +81,35 @@ async function initDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+
+  await query(`
+    CREATE TABLE IF NOT EXISTS last_played (
+      team TEXT PRIMARY KEY,
+      payload JSONB NOT NULL,
+      checked_at TIMESTAMPTZ NOT NULL
+    );
+  `);
+}
+
+async function getLastPlayed(team) {
+  const result = await query(
+    `SELECT payload, checked_at FROM last_played WHERE team = $1`,
+    [team]
+  );
+  const row = result.rows[0];
+  return row ? { payload: row.payload, checkedAt: new Date(row.checked_at).getTime() } : null;
+}
+
+async function saveLastPlayed(team, payload, checkedAt) {
+  await query(
+    `
+      INSERT INTO last_played (team, payload, checked_at)
+      VALUES ($1, $2::jsonb, $3)
+      ON CONFLICT (team)
+      DO UPDATE SET payload = EXCLUDED.payload, checked_at = EXCLUDED.checked_at
+    `,
+    [team, JSON.stringify(payload), new Date(checkedAt).toISOString()]
+  );
 }
 
 async function seedDefaultUser(username, password) {
@@ -372,5 +401,7 @@ module.exports = {
   insertLatencySample,
   getLatencyHistory,
   clearLatencyHistory,
+  getLastPlayed,
+  saveLastPlayed,
   closeDb,
 };

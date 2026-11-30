@@ -1161,6 +1161,13 @@ code {
   color: var(--mist);
 }
 
+.fixtures-stale {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--mist);
+}
+
 .match-windows {
   display: flex;
   flex-direction: column;
@@ -3637,7 +3644,8 @@ body.is-app-shell:has(.hero--login),
 
 :root[data-team="aek-athens"] .fixtures-section .charts-header p,
 :root[data-team="aek-athens"] .league-table-section .charts-header p,
-:root[data-team="aek-athens"] .fixtures-loading {
+:root[data-team="aek-athens"] .fixtures-loading,
+:root[data-team="aek-athens"] .fixtures-stale {
   color: var(--muted);
 }
 

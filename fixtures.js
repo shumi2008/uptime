@@ -420,7 +420,7 @@ function parseTeamPayload(team) {
       .slice(0, 12);
 
     const results = rawFixtures
-      .filter((raw) => isFinished(raw))
+      .filter((raw) => isFinished(raw) && !raw.status?.cancelled)
       .map(normalizeFixture)
       .sort((a, b) => {
         const ta = a.kickoff ? Date.parse(a.kickoff) : 0;
@@ -455,6 +455,25 @@ function extractTeamFromHtml(html) {
   }
 
   return team;
+}
+
+// Reads only the team page, bypassing the cache, so it is cheap to poll.
+async function fetchRecentResults() {
+  const response = await httpsFetch(FOTMOB_PAGE, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml",
+      "Accept-Language": "en-US,en;q=0.9",
+    },
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`FotMob HTTP ${response.status}`);
+  }
+
+  return parseTeamPayload(extractTeamFromHtml(await response.text())).results;
 }
 
 async function fetchFromFotmob() {
@@ -531,6 +550,7 @@ async function getFixtures() {
 
 return {
   getFixtures,
+  fetchRecentResults,
   clearCache: () => {
     cache = { at: 0, data: null };
   },

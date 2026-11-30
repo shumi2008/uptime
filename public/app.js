@@ -369,6 +369,8 @@ createApp({
     const lastPlayedPayload = ref(null);
     const lastPlayedLoading = ref(false);
     const lastPlayedError = ref("");
+    const LAST_PLAYED_REFRESH_MS = 3 * 60_000;
+    let lastPlayedTimer = null;
     const tableRanks = ref(new Map());
     let countdownTimer = null;
     let liveTimer = null;
@@ -491,6 +493,12 @@ createApp({
         }),
         expandAll: true,
       };
+    });
+    // Set when the report on screen may be behind FotMob.
+    const lastPlayedStaleNote = computed(() => {
+      const payload = lastPlayedPayload.value;
+      if (!payload || (!payload.stale && !lastPlayedError.value)) return "";
+      return `Couldn't update, last checked ${payload.checkedAtLabel}`;
     });
     const upcomingFixtures = computed(() => {
       const featured = nextMatch.value;
@@ -682,20 +690,24 @@ createApp({
     }
 
     async function loadLastPlayed() {
-      if (lastPlayedPayload.value || lastPlayedLoading.value) return;
+      if (lastPlayedLoading.value) return;
       lastPlayedLoading.value = true;
-      lastPlayedError.value = "";
       try {
         const res = await fetch(`/api/matches/last-played?team=${encodeURIComponent(CURRENT_TEAM.slug)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!data?.match || !data?.fixture) throw new Error("Incomplete last played mock");
+        if (!data?.match || !data?.fixture) throw new Error("Incomplete last played match");
         lastPlayedPayload.value = data;
+        lastPlayedError.value = "";
       } catch {
         lastPlayedError.value = "Could not load the last played game.";
       } finally {
         lastPlayedLoading.value = false;
       }
+    }
+
+    function refreshLastPlayedIfVisible() {
+      if (document.visibilityState === "visible" && canShowLastPlayed.value) loadLastPlayed();
     }
 
     function toggleLastPlayed() {
@@ -738,10 +750,14 @@ createApp({
       countdownTimer = setInterval(() => {
         nowMs.value = Date.now();
       }, 1000);
+      lastPlayedTimer = setInterval(refreshLastPlayedIfVisible, LAST_PLAYED_REFRESH_MS);
+      document.addEventListener("visibilitychange", refreshLastPlayedIfVisible);
     });
 
     onBeforeUnmount(() => {
       if (countdownTimer) clearInterval(countdownTimer);
+      if (lastPlayedTimer) clearInterval(lastPlayedTimer);
+      document.removeEventListener("visibilitychange", refreshLastPlayedIfVisible);
       liveRequest += 1;
       stopLivePolling();
     });
@@ -768,6 +784,7 @@ createApp({
       lastPlayedLoading,
       lastPlayedError,
       lastPlayedReport,
+      lastPlayedStaleNote,
       toggleLastPlayed,
       nextMatchMetaLine,
       fixtureCardMetaLine,

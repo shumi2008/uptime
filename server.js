@@ -7,7 +7,8 @@ const { execFile } = require("child_process");
 const { promisify } = require("util");
 const db = require("./db");
 const APP_VERSION = require("./package.json").version;
-const { getFixtures } = require("./fixtures");
+const { getFixtures, forTeam, clearFixturesCache } = require("./fixtures");
+const { createLastPlayed } = require("./last-played");
 const { publicTeams, getTeam, DEFAULT_TEAM } = require("./teams");
 const { getLiveMatch } = require("./live-match");
 const { getTable } = require("./table");
@@ -28,6 +29,15 @@ const USER_COOKIE = "uptime_user";
 const AUTH_TOKEN = crypto.randomBytes(32).toString("hex");
 
 let currentSessionId = null;
+
+const lastPlayed = createLastPlayed({
+  fetchRecentResults: (slug) => forTeam(slug).fetchRecentResults(),
+  getLiveMatch,
+  store: db,
+  // Keeps "Recent results" in step with a newly found match.
+  onNewMatch: () => clearFixturesCache(),
+  refreshMs: Number(process.env.LAST_PLAYED_REFRESH_MS) || 5 * 60 * 1000,
+});
 
 function formatUptime(totalSeconds) {
   const seconds = Math.floor(totalSeconds % 60);
@@ -483,26 +493,12 @@ app.get("/api/fixtures/:team", requireTeam, async (req, res) => {
   }
 });
 
-const LAST_PLAYED_FILES = {
-  "maccabi-haifa": "haifa-last-played-game.json",
-  "aek-athens": "aek-last-played-game.json",
-};
-
-app.get("/api/matches/last-played", (req, res) => {
+app.get("/api/matches/last-played", async (req, res) => {
   try {
-    const slug = LAST_PLAYED_FILES[req.query.team] ? req.query.team : "maccabi-haifa";
-    const file = path.join(__dirname, "data", LAST_PLAYED_FILES[slug]);
-    const payload = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (!payload?.match || !payload?.fixture) {
-      return res.status(500).json({ ok: false, error: "Last played mock is incomplete" });
-    }
-    res.json(payload);
+    const slug = getTeam(req.query.team)?.slug || DEFAULT_TEAM;
+    res.json(await lastPlayed.get(slug));
   } catch (err) {
-    const missing = err && err.code === "ENOENT";
-    res.status(missing ? 404 : 500).json({
-      ok: false,
-      error: missing ? "Last played mock unavailable" : "Last played mock could not be read",
-    });
+    res.status(502).json({ ok: false, error: "Last played match unavailable" });
   }
 });
 
@@ -702,6 +698,7 @@ async function start() {
   app.listen(PORT, () => {
     console.log(`Uptime v${APP_VERSION} listening on http://localhost:${PORT}`);
   });
+  lastPlayed.start(publicTeams().map((team) => team.slug));
 
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));

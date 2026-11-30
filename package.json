@@ -1,6 +1,6 @@
 {
   "name": "uptime",
-  "version": "26.11.25",
+  "version": "26.11.29",
   "description": "Simple Node.js uptime application",
   "main": "server.js",
   "scripts": {
