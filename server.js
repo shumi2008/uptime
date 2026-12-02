@@ -504,7 +504,7 @@ app.get("/api/matches/last-played", async (req, res) => {
 
 app.get("/api/matches/:matchId/live", async (req, res) => {
   try {
-    res.json(await getLiveMatch(req.params.matchId));
+    res.json(await getLiveMatch(req.params.matchId, { fresh: true }));
   } catch (err) {
     res.status(err.status || 502).json({
       ok: false,

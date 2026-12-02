@@ -490,17 +490,32 @@ function normalizeLiveMatch(payload) {
   };
 }
 
-async function fetchLiveMatch(matchId) {
+function extractMatchFromHtml(html, matchId) {
+  const data = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  const payload = data ? JSON.parse(data[1]).props?.pageProps : null;
+  if (String(payload?.general?.matchId) !== matchId) {
+    const error = new Error(`FotMob page has no details for match ${matchId}`);
+    error.status = 502;
+    throw error;
+  }
+  return payload;
+}
+
+async function fetchLiveMatch(matchId, fresh) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
+    // FotMob's matchDetails API answers 401, so read the data embedded in the match page.
+    // FotMob caches that page for up to 10 minutes; a unique query skips the cached copy.
+    const query = fresh ? `?t=${Date.now()}` : "";
     const response = await httpsFetch(
-      `https://www.fotmob.com/api/data/matchDetails?matchId=${encodeURIComponent(matchId)}`,
+      `https://www.fotmob.com/match/${encodeURIComponent(matchId)}${query}`,
       {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          Accept: "application/json",
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
         },
         signal: controller.signal,
       }
@@ -512,7 +527,7 @@ async function fetchLiveMatch(matchId) {
       throw error;
     }
 
-    return normalizeLiveMatch(await response.json());
+    return normalizeLiveMatch(extractMatchFromHtml(await response.text(), matchId));
   } catch (err) {
     if (err.status) throw err;
     const error = new Error(err.name === "AbortError" ? "Live score timed out" : "Live score unavailable");
@@ -523,7 +538,7 @@ async function fetchLiveMatch(matchId) {
   }
 }
 
-async function getLiveMatch(matchId) {
+async function getLiveMatch(matchId, { fresh = false } = {}) {
   const id = String(matchId || "").trim();
   if (!/^\d+$/.test(id)) {
     const error = new Error("Invalid match id");
@@ -536,7 +551,7 @@ async function getLiveMatch(matchId) {
     return cached.data;
   }
 
-  const data = await fetchLiveMatch(id);
+  const data = await fetchLiveMatch(id, fresh);
   data.matchId = data.matchId || id;
   liveCache.set(id, { at: Date.now(), data });
 
