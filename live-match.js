@@ -27,9 +27,11 @@ function scoreValue(value) {
 function minuteLabel(event) {
   const base = event?.timeStr ?? event?.time;
   if (base == null || base === "") return "";
-  const added = Number(event.overloadTime);
-  if (added > 0) return `${base}+${added}′`;
-  return `${base}′`;
+  // In stoppage time FotMob's timeStr may already include the added minutes ("45 + 1").
+  const [minute, written] = String(base).split("+").map((part) => part.trim());
+  const added = Number(event.overloadTime) || Number(written);
+  if (added > 0) return `${minute}+${added}′`;
+  return `${minute}′`;
 }
 
 function goalDetail(event) {
@@ -209,8 +211,11 @@ function statusLabel(headerStatus, general) {
   if (minute) {
     if (/^ht$/i.test(minute)) return "Half time";
     if (/^ft$/i.test(minute)) return "Full time";
-    if (/[′'’ʹ]$/.test(minute)) return minute.replace(/[′'’ʹ]$/, "′");
-    return `${minute}′`;
+    const clock = minute.replace(/[′'’ʹ]$/, "");
+    // In stoppage time FotMob keeps counting (48 in a 45-minute half), so show it as 45+3.
+    const base = Number(headerStatus.liveTime.basePeriod);
+    if (base > 0 && Number(clock) > base) return `${base}+${Number(clock) - base}′`;
+    return `${clock}′`;
   }
   if (headerStatus?.started || headerStatus?.ongoing || general?.started) return "Live";
   return "Kickoff";

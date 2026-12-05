@@ -142,6 +142,16 @@ body {
   }
 }
 
+.page-top-clock__clock--score .next-match__countdown {
+  font-size: clamp(2.4rem, 6vw, 4.25rem);
+  line-height: 1;
+}
+
+.page-top-clock__clock--score .next-match__countdown-caption {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
 .hero#home {
   grid-template-rows: 1fr auto;
   justify-items: center;
@@ -173,6 +183,29 @@ body {
   grid-row: 2;
   width: 100%;
   align-self: end;
+}
+
+/* Desktop web only (not the app shell): keep the menu close under the photo
+   instead of pinned to the bottom of the viewport. */
+@media (min-width: 641px) {
+  html:not(.is-app-shell) .hero#home {
+    grid-template-rows: auto auto;
+    min-height: auto;
+    padding-bottom: 1rem;
+  }
+
+  html:not(.is-app-shell) .hero#home .hero__visual {
+    padding-bottom: 2.5rem;
+  }
+
+  /* Pull "Next match" up under the menu. */
+  html:not(.is-app-shell) .fixtures-section {
+    padding-top: 1.25rem;
+  }
+
+  html:not(.is-app-shell) .fixtures-section .charts-header {
+    margin-bottom: 1rem;
+  }
 }
 
 .hero__atmosphere {
@@ -2420,6 +2453,17 @@ code {
   margin-left: 0.4rem;
   font-weight: 600;
   color: rgba(232, 242, 240, 0.78);
+}
+
+.mobile-chrome__countdown--score {
+  font-size: clamp(1.5rem, 7.5vw, 2rem);
+}
+
+.mobile-chrome__countdown--score .mobile-chrome__status {
+  display: block;
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0;
 }
 
 .mobile-chrome__title {

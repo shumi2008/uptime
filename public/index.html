@@ -749,13 +749,13 @@
           </ul>
         </section>
         <teleport v-if="report.pinClock" to="#page-top-clock">
-          <div class="next-match__clock page-top-clock__clock" aria-hidden="true">
+          <div class="next-match__clock page-top-clock__clock page-top-clock__clock--score" aria-hidden="true">
             <p class="next-match__countdown">{{ report.score }}</p>
             <p class="next-match__countdown-caption">{{ report.status }}</p>
           </div>
         </teleport>
         <teleport v-if="report.pinClock" to="#mobile-chrome-clock">
-          <p class="mobile-chrome__countdown">
+          <p class="mobile-chrome__countdown mobile-chrome__countdown--score">
             {{ report.score }}<span class="mobile-chrome__status">{{ report.status }}</span>
           </p>
         </teleport>
