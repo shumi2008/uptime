@@ -755,9 +755,8 @@
           </div>
         </teleport>
         <teleport v-if="report.pinClock" to="#mobile-chrome-clock">
-          <p class="mobile-chrome__countdown mobile-chrome__countdown--score">
-            {{ report.score }}<span class="mobile-chrome__status">{{ report.status }}</span>
-          </p>
+          <p class="mobile-chrome__countdown mobile-chrome__countdown--score">{{ report.score }}</p>
+          <p class="mobile-chrome__status">{{ report.status }}</p>
         </teleport>
         <p class="next-match__meta">{{ report.meta }}</p>
       </article>

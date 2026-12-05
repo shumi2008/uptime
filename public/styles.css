@@ -2450,20 +2450,18 @@ code {
 }
 
 .mobile-chrome__status {
-  margin-left: 0.4rem;
+  display: block;
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.1;
   color: rgba(232, 242, 240, 0.78);
+  white-space: nowrap;
 }
 
 .mobile-chrome__countdown--score {
   font-size: clamp(1.5rem, 7.5vw, 2rem);
-}
-
-.mobile-chrome__countdown--score .mobile-chrome__status {
-  display: block;
-  margin: 0.2rem 0 0;
-  font-size: 0.85rem;
-  letter-spacing: 0;
 }
 
 .mobile-chrome__title {
